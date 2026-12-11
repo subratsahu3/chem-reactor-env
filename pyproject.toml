@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chem-reactor-env"
-version = "0.1.0"
+version = "0.1.1"
 description = "Universal Virtual Chemical Reaction Environment: stoichiometry, thermodynamics, stiff multi-physics kinetics, reactor engineering, and interactive laboratory."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -38,7 +38,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "httpx>=0.27", "httpx2>=2.0"]
 
 [project.scripts]
 chemsim = "chemsim.cli:main"

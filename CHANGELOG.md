@@ -2,6 +2,11 @@
 
 All notable changes to `chem-reactor-env` (ChemSimLab) will be documented in this file.
 
+## [0.1.1] - 2026-12-11
+
+### Fixed
+- Added `httpx` and `httpx2` to `[project.optional-dependencies] dev` so FastAPI `TestClient` tests run cleanly in fresh CI environments.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
