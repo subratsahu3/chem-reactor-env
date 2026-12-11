@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chem-reactor-env"
+version = "0.1.0"
+description = "Universal Virtual Chemical Reaction Environment: stoichiometry, thermodynamics, stiff multi-physics kinetics, reactor engineering, and interactive laboratory."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Subrat Sahu", email = "subratsahu195@gmail.com" },
+]
+keywords = [
+    "chemistry",
+    "chemical-kinetics",
+    "thermodynamics",
+    "stoichiometry",
+    "reactor-simulation",
+    "ode-solver",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Chemistry",
+]
+dependencies = [
+    "fastapi>=0.110",
+    "pydantic>=2.6",
+    "uvicorn>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+chemsim = "chemsim.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/subratsahu3/chem-reactor-env"
+Repository = "https://github.com/subratsahu3/chem-reactor-env"
+Issues = "https://github.com/subratsahu3/chem-reactor-env/issues"
+
+[tool.setuptools.packages.find]
+include = ["chemsim*"]
+
+[tool.setuptools.package-data]
+chemsim = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

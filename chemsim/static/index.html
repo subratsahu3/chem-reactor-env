@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChemSimLab — Universal Virtual Chemical Reaction Environment</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">⚗️</div>
+        <div>
+          <h1>ChemSimLab</h1>
+          <p class="subtitle">Universal Virtual Chemical Reaction &amp; Reactor Workbench</p>
+        </div>
+      </div>
+      <nav class="mode-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="reactor-tab">Reactor Simulator</button>
+        <button class="tab-btn" data-tab="thermo-tab">Balancer &amp; Thermodynamics</button>
+        <button class="tab-btn" data-tab="sweep-tab">Parameter Sweep Lab</button>
+      </nav>
+      <div class="header-actions">
+        <span id="health-pill" class="pill pill-ok">Engine Ready</span>
+      </div>
+    </header>
+
+    <!-- TAB 1: REACTOR SIMULATOR -->
+    <main id="reactor-tab" class="tab-panel active">
+      <div class="workspace-grid">
+        <!-- LEFT SIDEBAR: Presets & Reaction Network Builder -->
+        <aside class="panel control-panel">
+          <div class="panel-section">
+            <label class="field-label" for="preset-select">Curated Reaction Systems</label>
+            <select id="preset-select" class="input-select"></select>
+            <p id="preset-desc" class="muted-note"></p>
+            <div id="preset-learning" class="callout-note"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <h2>Reaction Network</h2>
+              <button id="add-step-btn" class="btn btn-sm">+ Add Step</button>
+            </div>
+            <div id="reaction-steps-container" class="steps-list"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <h2>Reactor &amp; Operating Conditions</h2>
+            </div>
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="reactor-type">Reactor Type</label>
+                <select id="reactor-type" class="input-select">
+                  <option value="batch_isothermal">Batch (Isothermal)</option>
+                  <option value="batch_adiabatic">Batch (Adiabatic)</option>
+                  <option value="batch_jacketed">Batch (Jacketed)</option>
+                  <option value="cstr">CSTR (Flow)</option>
+                  <option value="pfr">PFR (Plug Flow)</option>
+                  <option value="semi_batch">Semi-Batch (Fed)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="temp-k">Initial T (K)</label>
+                <input id="temp-k" type="number" step="1" min="50" max="4000" class="input-num" value="298.15" />
+              </div>
+              <div>
+                <label class="field-label" for="pressure-bar">Pressure (bar)</label>
+                <input id="pressure-bar" type="number" step="0.5" min="0.01" class="input-num" value="1.0" />
+              </div>
+              <div>
+                <label class="field-label" for="t-end">Duration t_end (s)</label>
+                <input id="t-end" type="number" step="1" min="0.1" class="input-num" value="30" />
+              </div>
+              <div>
+                <label class="field-label" for="volume-l">Volume V (L)</label>
+                <input id="volume-l" type="number" step="0.1" min="0.01" class="input-num" value="1.0" />
+              </div>
+              <div id="tau-group" class="conditional-field">
+                <label class="field-label" for="tau-s">Residence τ (s)</label>
+                <input id="tau-s" type="number" step="1" min="0.1" class="input-num" value="50" />
+              </div>
+              <div id="feed-rate-group" class="conditional-field">
+                <label class="field-label" for="feed-rate">Feed Rate (L/s)</label>
+                <input id="feed-rate" type="number" step="0.001" min="0" class="input-num" value="0.01" />
+              </div>
+              <div id="jacket-group" class="conditional-field">
+                <label class="field-label" for="ua-val">Cooling UA (W/K)</label>
+                <input id="ua-val" type="number" step="1" min="0" class="input-num" value="15" />
+              </div>
+              <div id="coolant-group" class="conditional-field">
+                <label class="field-label" for="coolant-t">Coolant T (K)</label>
+                <input id="coolant-t" type="number" step="1" min="50" class="input-num" value="298.15" />
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <h2>Initial &amp; Feed Concentrations (mol/L)</h2>
+              <button id="sync-species-btn" class="btn btn-sm">Sync Species</button>
+            </div>
+            <div id="species-conc-container" class="conc-table"></div>
+          </div>
+
+          <div class="run-bar">
+            <button id="run-sim-btn" class="btn btn-primary btn-block">▶ Run Virtual Experiment</button>
+            <div class="export-row">
+              <button id="export-csv-btn" class="btn btn-sm">Export CSV</button>
+              <button id="export-json-btn" class="btn btn-sm">Export JSON</button>
+            </div>
+          </div>
+          <div id="sim-error" class="error-banner hidden"></div>
+        </aside>
+
+        <!-- RIGHT VISUALIZATION STAGE -->
+        <section class="stage-area">
+          <!-- KPI & SAFETY BAR -->
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <span class="kpi-label">Temperature</span>
+              <strong id="kpi-temp" class="kpi-val">—</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Pressure</span>
+              <strong id="kpi-pres" class="kpi-val">—</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">pH / Cell Voltage</span>
+              <strong id="kpi-sec" class="kpi-val">—</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Mass Balance Drift</span>
+              <strong id="kpi-drift" class="kpi-val">—</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Runaway Risk</span>
+              <strong id="kpi-risk" class="kpi-val">—</strong>
+            </div>
+          </div>
+
+          <div class="stage-top-grid">
+            <!-- LIVE ANIMATED REACTOR VESSEL -->
+            <div class="panel vessel-panel">
+              <div class="section-header">
+                <h2>Live Reactor Vessel</h2>
+                <div class="playback-controls">
+                  <button id="play-pause-btn" class="btn btn-sm">❚❚ Pause</button>
+                  <span id="time-readout" class="mono-badge">t = 0.00 s</span>
+                </div>
+              </div>
+              <canvas id="vessel-canvas" width="420" height="310"></canvas>
+              <input id="time-scrubber" type="range" min="0" max="100" value="0" class="scrubber" />
+              <div id="species-badges" class="species-badges"></div>
+            </div>
+
+            <!-- CONCENTRATION TIME-SERIES -->
+            <div class="panel chart-panel">
+              <div class="section-header">
+                <h2>Concentration Dynamics [C<sub>i</sub>](t)</h2>
+                <span class="muted-small">mol/L vs time (s)</span>
+              </div>
+              <canvas id="conc-chart" width="640" height="320"></canvas>
+            </div>
+          </div>
+
+          <div class="stage-bottom-grid">
+            <div class="panel chart-panel">
+              <div class="section-header">
+                <h2>Thermal &amp; Pressure Trajectory</h2>
+                <span class="muted-small">T (K) &amp; P (bar)</span>
+              </div>
+              <canvas id="thermo-chart" width="520" height="250"></canvas>
+            </div>
+
+            <div class="panel chart-panel">
+              <div class="section-header">
+                <h2 id="aux-chart-title">Reaction Rates r<sub>j</sub>(t) / pH / Voltage</h2>
+                <span class="muted-small" id="aux-chart-sub">mol/(L·s)</span>
+              </div>
+              <canvas id="aux-chart" width="520" height="250"></canvas>
+            </div>
+          </div>
+
+          <!-- CONVERSION & SAFETY DIAGNOSTICS TABLE -->
+          <div class="panel diagnostics-panel">
+            <div class="section-header">
+              <h2>Engineering Diagnostics, Conversions &amp; Safety Audit</h2>
+            </div>
+            <div id="diagnostics-body" class="diagnostics-grid"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 2: BALANCER & THERMODYNAMICS STUDIO -->
+    <main id="thermo-tab" class="tab-panel">
+      <div class="thermo-layout">
+        <section class="panel">
+          <h2>Universal Stoichiometry, Charge Balancer &amp; Thermodynamics</h2>
+          <p class="muted-note">
+            Enter any chemical equation (combustion, redox, ionic with <code>^2+</code> / <code>-</code>, hydrates <code>CuSO4·5H2O</code>, phases <code>(g)</code>, <code>(aq)</code>, <code>(s)</code>, <code>(l)</code>).
+          </p>
+          <div class="thermo-input-row">
+            <input id="thermo-eq-input" type="text" class="input-text"
+              value="MnO4-(aq) + Fe^2+(aq) + H+(aq) -> Mn^2+(aq) + Fe^3+(aq) + H2O(l)" />
+            <div class="inline-num">
+              <label for="thermo-t-input">T (K)</label>
+              <input id="thermo-t-input" type="number" class="input-num" value="298.15" step="5" min="1" />
+            </div>
+            <div class="inline-num">
+              <label for="thermo-p-input">P (bar)</label>
+              <input id="thermo-p-input" type="number" class="input-num" value="1.0" step="0.5" min="0.01" />
+            </div>
+            <button id="analyze-thermo-btn" class="btn btn-primary">Analyze Reaction</button>
+          </div>
+          <div class="quick-examples">
+            <span>Examples:</span>
+            <button class="chip" data-eq="N2(g) + H2(g) <=> NH3(g)">Haber-Bosch</button>
+            <button class="chip" data-eq="Cr2O7^2-(aq) + Fe^2+(aq) + H+(aq) -> Cr^3+(aq) + Fe^3+(aq) + H2O(l)">Dichromate Redox</button>
+            <button class="chip" data-eq="C8H18(l) + O2(g) -> CO2(g) + H2O(g)">Octane Combustion</button>
+            <button class="chip" data-eq="CaCO3(s) <=> CaO(s) + CO2(g)">Limestone Calcination</button>
+            <button class="chip" data-eq="K4[Fe(CN)6] + H2SO4 + H2O -> K2SO4 + FeSO4 + (NH4)2SO4 + CO">Complex Ferrocyanide</button>
+          </div>
+          <div id="thermo-error" class="error-banner hidden"></div>
+        </section>
+
+        <section id="thermo-results" class="thermo-results-grid hidden">
+          <div class="panel">
+            <h3>Balanced Equation &amp; Conservation Proof</h3>
+            <div id="balanced-eq-box" class="balanced-box"></div>
+            <div id="conservation-badges" class="conservation-badges"></div>
+            <div class="thermo-kpis" id="thermo-kpis"></div>
+            <h4>Le Chatelier &amp; Thermodynamic Guidance</h4>
+            <ul id="le-chatelier-list" class="guidance-list"></ul>
+          </div>
+
+          <div class="panel">
+            <h3>Species Thermochemical Breakdown</h3>
+            <div id="species-thermo-table" class="table-wrap"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 3: PARAMETER SWEEP LAB -->
+    <main id="sweep-tab" class="tab-panel">
+      <div class="sweep-layout">
+        <section class="panel">
+          <h2>Parametric Sensitivity &amp; Optimization Sweep</h2>
+          <p class="muted-note">
+            Sweeps a chosen operating variable across the currently loaded Reactor Simulator network to map equilibrium vs kinetic regimes.
+          </p>
+          <div class="sweep-controls">
+            <div>
+              <label class="field-label" for="sweep-param">Sweep Parameter</label>
+              <select id="sweep-param" class="input-select">
+                <option value="temperature_k">Temperature (K)</option>
+                <option value="pressure_bar">Pressure (bar)</option>
+                <option value="residence_time_s">CSTR Residence Time τ (s)</option>
+                <option value="catalyst_conc">Catalyst Concentration (mol/L)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="sweep-min">Min Value</label>
+              <input id="sweep-min" type="number" class="input-num" value="350" />
+            </div>
+            <div>
+              <label class="field-label" for="sweep-max">Max Value</label>
+              <input id="sweep-max" type="number" class="input-num" value="950" />
+            </div>
+            <div>
+              <label class="field-label" for="sweep-steps">Grid Points</label>
+              <input id="sweep-steps" type="number" class="input-num" value="15" min="3" max="40" />
+            </div>
+            <div class="align-end">
+              <button id="run-sweep-btn" class="btn btn-primary">⚡ Run Parameter Sweep</button>
+            </div>
+          </div>
+          <div id="sweep-error" class="error-banner hidden"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-header">
+            <h2>Final Composition &amp; Conversion vs Swept Parameter</h2>
+          </div>
+          <canvas id="sweep-chart" width="960" height="380"></canvas>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
