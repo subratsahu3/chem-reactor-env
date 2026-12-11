@@ -1,5 +1,7 @@
 # ChemSimLab (`chem-reactor-env`)
 
+**Live 24/7 Web Lab:** https://chem-reactor-env.vercel.app
+
 A universal virtual chemical reaction and reactor engineering environment supporting **any** type of chemical reaction: combustion, reversible equilibria, acid-base titrations, redox & ionic reactions, organic synthesis, enzymatic catalysis, heterogeneous surface catalysis, photochemical cycles, electrochemistry, and nonlinear chemical oscillators.
 
 ## Capabilities
